@@ -257,7 +257,7 @@ function genControl(K){
     }
   }
   curGlass=0; curBk=0;
-  for(let i=0;i<5;i++){pitch+=(-0.05-pitch)*0.6;push(8,0);step();}
+  for(let i=0;i<11;i++){pitch+=(-0.05-pitch)*0.6;push(9,0);step();}
   return {pts,wid,enc,sq,jumps,gl,bk};
 }
 
@@ -300,7 +300,7 @@ function buildCourse(){
   for(let i=0;i<=N;i++){const a=Math.max(0,i-16),b=Math.min(N,i+16),roll=(ps[b+1]-ps[a])/(b-a+1);
     const r=V().crossVectors(T[i],UPW).normalize(), u=V().crossVectors(r,T[i]);
     r.applyAxisAngle(T[i],roll); u.applyAxisAngle(T[i],roll); R.push(r); U.push(u);}
-  C={L,ds,N,P,T,R,U,W,S,E,GAP,KV,jumpS};
+  C={goalS:L-95,L,ds,N,P,T,R,U,W,S,E,GAP,KV,jumpS};
 
   // ゆか（ジャンプの先は すきま／ガラスの床は 中央だけ すける）
   const FP=17, isG=(i,j)=>GL[i]&&j>=2&&j<=14;
@@ -372,7 +372,7 @@ function buildCourse(){
   gr.rotation.x=-Math.PI/2; gr.position.y=minY-70; courseGroup.add(gr);
   decor.clouds=cm; decor.ground=gr; decor.pillars=pm;
   // ゴールのアーチ
-  const fr=frameAt(L-8,mkF());
+  const fr=frameAt(C.goalS,mkF());
   [[0xff4f8b,0.6],[0xffd23f,1.3],[0x18e0b8,2.0]].forEach(([col,add])=>{
     const a=new THREE.Mesh(new THREE.TorusGeometry(fr.w/2+add,0.32,8,40,Math.PI),new THREE.MeshBasicMaterial({color:col}));
     m4.makeBasis(fr.r,fr.u,V().copy(fr.t).negate()); a.quaternion.setFromRotationMatrix(m4); a.position.copy(fr.p); courseGroup.add(a);
@@ -413,7 +413,7 @@ function addItem(type,s,u,h=0){
 }
 function buildItems(){
   itemGroup.clear(); items=[]; ringTotal=0;
-  const L=C.L, nearJ=s=>C.jumpS.some(j=>s>j-12&&s<j+30);
+  const L=C.goalS+30, nearJ=s=>C.jumpS.some(j=>s>j-12&&s<j+30);
   // ジャンプの 空中リング（ふつうの速さで とんだ 道すじに ならべる）
   for(const sj of C.jumpS){
     const f=frameAt(sj+3,mkF()), sp=26, u=rr(-0.4,0.4); let s=sj+3, yW=f.p.y+0.85, vy=sp*f.t.y+7.5, t=0, next=0.25;
@@ -442,6 +442,33 @@ function buildItems(){
   }
 }
 function resetItems(){items.forEach(it=>{it.done=false;it.vel=null;it.mesh.visible=true;it.mesh.position.copy(it.p0);it.mesh.quaternion.copy(it.q0);});}
+
+// ---------- はなび ----------
+const FW_N=8, FW_P=140, fw=[];
+for(let k=0;k<FW_N;k++){
+  const g=new THREE.BufferGeometry(), pos=new Float32Array(FW_P*3);
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const m=new THREE.PointsMaterial({size:1.6,map:glowTex,color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false});
+  const pts=new THREE.Points(g,m); pts.frustumCulled=false; scene.add(pts);
+  fw.push({pts,pos,vel:new Float32Array(FW_P*3),life:0});
+}
+let fwIdx=0, fwNext=0;
+const FWC=[0xff2f7d,0xffc400,0x00c9a0,0x1aa8ff,0x9b4dff,0xff6a00];
+function burst(){
+  const b=fw[fwIdx++%FW_N], f=frameAt(Math.min(G.s+rr(25,45),C.L-2),mkF());
+  const c=V().copy(f.p).addScaledVector(f.r,rr(-9,9)).addScaledVector(f.u,rr(5,11)), sp=rr(8,12);
+  for(let i=0;i<FW_P;i++){const d=V().randomDirection().multiplyScalar(sp*rr(0.8,1));
+    b.pos.set([c.x,c.y,c.z],i*3); b.vel.set([d.x,d.y,d.z],i*3);}
+  b.pts.geometry.attributes.position.needsUpdate=true; b.pts.material.color.setHex(pick(FWC)); b.life=1.6;
+  tone(rr(500,800),rr(120,200),0.5,'triangle',0.07);
+}
+function updFw(dt){
+  for(const b of fw){ if(b.life<=0){b.pts.material.opacity=0;continue;}
+    b.life-=dt; const k=Math.exp(-dt*1.6);
+    for(let i=0;i<FW_P*3;i+=3){b.vel[i]*=k;b.vel[i+1]=b.vel[i+1]*k-6*dt;b.vel[i+2]*=k;
+      b.pos[i]+=b.vel[i]*dt;b.pos[i+1]+=b.vel[i+1]*dt;b.pos[i+2]+=b.vel[i+2]*dt;}
+    b.pts.geometry.attributes.position.needsUpdate=true; b.pts.material.opacity=clamp(b.life/1.0,0,1);}
+}
 
 // ---------- おと ----------
 let AC=null,noiseBuf=null,windG=null,windF=null;
@@ -476,7 +503,7 @@ const WHITE=new THREE.Color(0xffffff), CYAN=new THREE.Color(0x40f6ff), GOLD=new 
 let state='menu', dragging=false, lastX=0, keys={};
 addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;lastX=e.clientX;});
 addEventListener('pointermove',e=>{if(!dragging||state!=='play'&&state!=='count')return;
-  G.tu=clamp(G.tu+(e.clientX-lastX)/(Math.min(innerWidth,900)*0.38),-1,1);lastX=e.clientX;});
+  G.tu=clamp(G.tu+(e.clientX-lastX)/(Math.min(innerWidth,900)*0.2),-1,1);lastX=e.clientX;});
 addEventListener('pointerup',()=>dragging=false); addEventListener('pointercancel',()=>dragging=false);
 addEventListener('keydown',e=>keys[e.key]=true); addEventListener('keyup',e=>keys[e.key]=false);
 $('bBack').addEventListener('click',()=>toMenu());
@@ -497,19 +524,22 @@ function begin(){
   Object.assign(G,{camU:0,s:2,v:0,boost:0,u:0,tu:0,drift:0,combo:0,comboT:0,rings:0,hits:0,time:0,shake:0,cnt:3.99,ve:0,
     air:false,vy:0,airT:0,h:0,bT:0,bAfter:9,chain:0,bestChain:0,sp:0});
   resetItems();
-  $('result').style.display='none'; $('hud').style.display='block';
+  $('result').style.display='none'; $('hud').style.display='block'; $('big').style.display='none';
   snap=true; state='count';
 }
 function finish(){
-  state='goal'; tone(523,523,0.18,'square',0.12); tone(659,659,0.18,'square',0.12,0.15); tone(784,784,0.18,'square',0.12,0.3); tone(1047,1047,0.5,'square',0.12,0.45);
+  state='goal'; G.goalT=0; fwNext=0.15; G.bT=0; G.chain=0; G.bAfter=9;
+  const big=$('big'); big.textContent='ゴール！'; big.style.display='block'; flash('#fff36b');
+  tone(523,523,0.18,'square',0.12); tone(659,659,0.18,'square',0.12,0.15); tone(784,784,0.18,'square',0.12,0.3); tone(1047,1047,0.5,'square',0.12,0.45);
   setTimeout(()=>{
     const pct=ringTotal?G.rings/ringTotal:0;
     const msg=pct>=0.8?'すごい！ リング名人！':pct>=0.5?'いいね！ その ちょうし！':'ゴールできたね！';
     $('resTxt').innerHTML=`<div>${msg}</div>タイム <b>${G.time.toFixed(1)}</b> びょう<br>リング <b>${G.rings}</b> / ${ringTotal}<br>さいだい チェーン <b>${G.bestChain}</b><br>ぶつかった <b>${G.hits}</b> かい`;
-    $('result').style.display='flex'; $('hud').style.display='none';
-  },900);
+    $('big').style.display='none';
+    if(state==='goal'){$('result').style.display='flex'; $('hud').style.display='none';}
+  },4200);
 }
-function toMenu(){state='menu';$('hud').style.display='none';$('result').style.display='none';$('start').style.display='flex';G.air=false;G.bT=0;snap=true;}
+function toMenu(){state='menu';$('big').style.display='none';$('hud').style.display='none';$('result').style.display='none';$('start').style.display='flex';G.air=false;G.bT=0;snap=true;}
 $('bStart').addEventListener('click',startGame);
 $('bAgain').addEventListener('click',()=>{initAudio();begin();});
 $('bNew').addEventListener('click',()=>{initAudio();buildCourse();begin();});
@@ -567,9 +597,10 @@ function update(dt){
         it.vel=V().copy(fr.t).multiplyScalar(G.ve*0.8).addScaledVector(fr.u,9).addScaledVector(fr.r,(it.u-G.u)*14+rr(-3,3)); it.life=1.5; }
       else if(it.type==='boost'&&d<1.4&&G.h<0.5){ it.done=true; hitBoost(); }
     }
-    if(G.s>=C.L-6) finish();
+    if(G.s>=C.goalS) finish();
   }else if(state==='goal'){
-    G.ve*=Math.exp(-dt*1.8); G.s=Math.min(G.s+G.ve*dt,C.L-0.5);
+    G.ve=Math.max(G.ve*Math.exp(-dt*0.55),4); G.s=Math.min(G.s+G.ve*dt,C.L-3);
+    G.goalT+=dt; if(G.goalT>fwNext){fwNext+=rr(0.25,0.5); burst();}
   }
 
   // ---- ふわっと ジャンプ（山の上・ジャンプ台）----
@@ -599,6 +630,7 @@ function update(dt){
     if(it.vel){ it.life-=dt; it.vel.y-=25*dt; it.mesh.position.addScaledVector(it.vel,dt); it.mesh.rotation.x+=dt*8; it.mesh.rotation.z+=dt*6; if(it.life<=0){it.vel=null;it.mesh.visible=false;} }
     else if(it.type==='ring'&&it.mesh.visible) it.mesh.rotateZ(dt*2);
   }
+  updFw(dt);
   for(const s of decor.shapes){s.rotation.x+=s.userData.spin.x*dt;s.rotation.y+=s.userData.spin.y*dt;}
 
   // カーブで そとへ ながされる（ふんばって もどす）
@@ -651,7 +683,7 @@ function update(dt){
     windG.gain.setTargetAtTime(vol,AC.currentTime,0.15); windF.frequency.setTargetAtTime(250+G.ve*22,AC.currentTime,0.15);}
   // HUD
   if(state!=='menu'){
-    $('barIn').style.width=clamp(G.s/C.L*100,0,100)+'%';
+    $('barIn').style.width=clamp(G.s/C.goalS*100,0,100)+'%';
     $('spd').textContent=Math.round(G.ve*3.6)+' km/h';
     $('rng').textContent='リング '+G.rings;
     const bb=$('boostBox'), on=G.bT>0||(G.chain>0&&G.bAfter<CHAIN_WIN);
