@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>びゅんびゅんスライダー</title>
-<meta name="claude:search" content="ウォータースライダーや時空トンネルのように、上下左右に曲がるコースを高速ですべり降りる3Dゲーム。スワイプかタブレットの傾きで左右に動き、カーブでは外側に流されるのをこらえながらリングを集め、ブロックをよける。山や台でふわっとジャンプし、ブーストが切れるギリギリで次のブーストをとるとチェーンになる。コースは丸いトンネル、四角いトンネル、空の下、星がまたたく宇宙のネオン区間が毎回ランダムに組み合わさり、足もとがガラスのように透ける区間もある。コースの長さは「ふつう」と「ながい」から選べる。">
+<title>ジェットスライダー</title>
+<meta name="claude:search" content="ジェットスライダー。ウォータースライダーや時空トンネルのように、上下左右に曲がるコースを高速ですべり降りる3Dゲーム。スワイプかタブレットの傾きで左右に動き、カーブでは外側に流されるのをこらえながらリングを集め、ブロックをよける。山や台でふわっとジャンプし、ブーストが切れるギリギリで次のブーストをとるとチェーンになる。コースは丸いトンネル、四角いトンネル、空の下、星がまたたく宇宙のネオン区間が毎回ランダムに組み合わさり、足もとがガラスのように透ける区間もある。コースの長さは「ふつう」と「ながい」から選べる。">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/biz-udpgothic@5/700.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
@@ -73,7 +73,7 @@ h1{margin:0 0 4px;font-size:clamp(34px,8vw,48px);line-height:1.05;color:var(--pi
 </style>
 <div class="ov" id="start">
   <div class="panel">
-    <h1>びゅんびゅん<br>スライダー</h1>
+    <h1>ジェット<br>スライダー</h1>
     <p class="sub">ゆびを よこに うごかして すすむよ。カーブでは そとに ながされるよ。ふんばって リングを あつめよう。<br>ブーストが きれる ギリギリで つぎを とると チェーン！</p>
     <div class="lab">コースの ながさ</div>
     <div class="seg" data-k="len"><button data-v="0" class="on">ふつう</button><button data-v="1">ながい</button></div>
@@ -146,33 +146,33 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0,0.4,
 composer.addPass(bloom); composer.addPass(new OutputPass());
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 
-// のりもの（ジェットボード）…画面下に固定して酔いにくく
+// のりもの（ロケット）…画面下に固定して酔いにくく
 const craft=new THREE.Group();
 const mBody=new THREE.MeshLambertMaterial({color:0xf2f6ff,emissive:0x2a3350});
 const mAcc=new THREE.MeshLambertMaterial({color:0xff2f7d,emissive:0x5a0f2c,side:THREE.DoubleSide});
 const mDark=new THREE.MeshLambertMaterial({color:0x22245e,emissive:0x0c0d2a,side:THREE.DoubleSide});
 const mGlow=new THREE.MeshBasicMaterial({color:0x40f6ff});
 {
-  const body=new THREE.Mesh(new THREE.ConeGeometry(0.42,2.6,14),mBody); body.rotation.x=-Math.PI/2; body.scale.set(1,1,0.55); craft.add(body);
-  const eng=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.36,0.55,12),mDark); eng.rotation.x=Math.PI/2; eng.scale.set(1,1,0.75); eng.position.set(0,0,1.3); craft.add(eng);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.27,0.045,8,18),mGlow); ring.position.set(0,0,1.58); ring.scale.y=0.75; craft.add(ring);
-  const can=new THREE.Mesh(new THREE.SphereGeometry(0.3,14,10),new THREE.MeshLambertMaterial({color:0x40f6ff,emissive:0x0a6a80,transparent:true,opacity:0.92}));
-  can.scale.set(0.85,0.6,1.7); can.position.set(0,0.17,-0.1); craft.add(can);
-  const ws=new THREE.Shape(); ws.moveTo(0.15,-0.1); ws.lineTo(1.35,0.85); ws.lineTo(1.35,1.15); ws.lineTo(0.15,0.95); ws.closePath();
-  const wg=new THREE.ExtrudeGeometry(ws,{depth:0.05,bevelEnabled:false});
-  for(const sd of [1,-1]){
-    const w=new THREE.Mesh(wg,mAcc); w.rotation.x=Math.PI/2; w.scale.x=sd; w.position.y=0.0; craft.add(w);
-    const f=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.3,0.45),mDark); f.position.set(sd*1.35,0.1,0.98); craft.add(f);
-    const l=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6),new THREE.MeshBasicMaterial({color:sd>0?0xff4fa3:0x40f6ff})); l.position.set(sd*1.35,0.27,1.08); craft.add(l);
+  const R0=0.4;
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(R0,R0,1.8,20),mBody); body.rotation.x=Math.PI/2; craft.add(body);
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(R0,1.1,20),mAcc); nose.rotation.x=-Math.PI/2; nose.position.z=-1.45; craft.add(nose);
+  for(const z of [-0.45,0.1]){const st=new THREE.Mesh(new THREE.TorusGeometry(R0+0.004,0.045,8,28),mDark); st.position.z=z; craft.add(st);}
+  const ph=new THREE.Mesh(new THREE.SphereGeometry(0.17,14,10),new THREE.MeshLambertMaterial({color:0x40f6ff,emissive:0x0a6a80}));
+  ph.scale.set(1,0.55,1.2); ph.position.set(0,R0-0.01,-0.6); craft.add(ph);
+  const nz=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.33,0.42,18),mDark); nz.rotation.x=Math.PI/2; nz.position.z=1.1; craft.add(nz);
+  const rg=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.04,8,20),mGlow); rg.position.z=1.31; craft.add(rg);
+  const fs=new THREE.Shape(); fs.moveTo(0.1,0); fs.lineTo(-0.9,0); fs.lineTo(-1.05,0.7); fs.lineTo(-0.6,0.7); fs.closePath();
+  const fg=new THREE.ExtrudeGeometry(fs,{depth:0.09,bevelEnabled:false});
+  for(let k=0;k<4;k++){
+    const piv=new THREE.Group(); piv.rotation.z=k*Math.PI/2;
+    const f=new THREE.Mesh(fg,mAcc); f.rotation.y=Math.PI/2; f.position.set(-0.045,R0-0.03,0.05); f.scale.y=(k%2===0)?1:0.7; piv.add(f); craft.add(piv);
   }
-  const fs=new THREE.Shape(); fs.moveTo(-0.5,0); fs.lineTo(0.4,0); fs.lineTo(-0.5,0.6); fs.closePath();
-  const fin=new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:0.06,bevelEnabled:false}),mAcc); fin.rotation.y=Math.PI/2; fin.scale.set(1,0.6,0.8); fin.position.set(-0.03,0.1,0.8); craft.add(fin);
 }
-const flame=new THREE.Group(); flame.position.set(0,0,1.6); craft.add(flame);
+const flame=new THREE.Group(); flame.position.set(0,0,1.33); craft.add(flame);
 const flameMat=new THREE.MeshBasicMaterial({color:0x40f6ff,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
 const flameIn=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
 for(const [r,m] of [[0.24,flameMat],[0.11,flameIn]]){const c=new THREE.Mesh(new THREE.ConeGeometry(r,1,12,1,true),m); c.rotation.x=Math.PI/2; c.position.z=0.5; flame.add(c);}
-craft.scale.setScalar(0.62); craft.position.set(0,-0.93,-2.75); camera.add(craft);
+craft.scale.setScalar(0.8); craft.position.set(0,-0.98,-2.9); camera.add(craft);
 // スピードせん
 const lines=[]; const lineMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false});
 const lineGeo=new THREE.BoxGeometry(0.03,0.03,3.5);
@@ -210,9 +210,9 @@ function setSpace(a){ space.visible=a>0.01; for(const [m,k] of spaceMats) m.opac
 const SP=10;
 function genControl(K){
   // enc: 0=そと 1=まるトンネル 2=しかくトンネル 3=宇宙ネオン
-  const pts=[],wid=[],enc=[],sq=[],jumps=[],gl=[]; let curGlass=0;
+  const pts=[],wid=[],enc=[],sq=[],jumps=[],gl=[],bk=[]; let curGlass=0, curBk=0;
   const pos=V(); let yaw=0,pitch=-0.08;
-  const push=(w,e)=>{pts.push(pos.clone());wid.push(w);enc.push(e);sq.push(e===2?1:0);gl.push(curGlass);};
+  const push=(w,e)=>{pts.push(pos.clone());wid.push(w);enc.push(e);sq.push(e===2?1:0);gl.push(curGlass);bk.push(curBk);};
   const step=()=>{pos.x-=Math.sin(yaw)*Math.cos(pitch)*SP;pos.y+=Math.sin(pitch)*SP;pos.z-=Math.cos(yaw)*Math.cos(pitch)*SP;};
   for(let i=0;i<4;i++){push(8,0);step();}
   const kinds=['curve','hairpin','slalom','bigwave','drop','spiral','squeeze','hill','jump','hairpin','slalom','bigwave','jump','hill'];
@@ -224,6 +224,7 @@ function genControl(K){
     if(kind==='jump'||kind==='hill') e=pick([0,3]);
     lastE=e;
     curGlass=(k>=2&&(e===0||e===3)&&kind!=='jump'&&kind!=='hill'&&Math.random()<0.35)?1:0;
+    curBk=(kind==='hairpin'||(kind==='spiral'&&Math.random()<0.5))?1:0;
     const w=pick([5.5,7,8.5,10.5,12.5]);
     const n={hairpin:9,slalom:8,bigwave:8,jump:5,spiral:7,hill:5}[kind]||5+Math.floor(Math.random()*3);
     const dir=Math.random()<0.5?1:-1;
@@ -242,9 +243,9 @@ function genControl(K){
       push(ww,e); step();
     }
   }
-  curGlass=0;
+  curGlass=0; curBk=0;
   for(let i=0;i<5;i++){pitch+=(-0.05-pitch)*0.6;push(8,0);step();}
-  return {pts,wid,enc,sq,jumps,gl};
+  return {pts,wid,enc,sq,jumps,gl,bk};
 }
 
 let C=null;
@@ -272,16 +273,16 @@ function buildCourse(){
   const L=curve.getLength(), ds=0.5, N=Math.floor(L/ds);
   const P=curve.getSpacedPoints(N), T=[], R=[], U=[];
   for(let i=0;i<=N;i++) T.push(V().subVectors(P[Math.min(i+1,N)],P[Math.max(i-1,0)]).normalize());
-  const nC=G.pts.length, W=new Float32Array(N+1), S=new Float32Array(N+1), E=new Uint8Array(N+1), GAP=new Uint8Array(N+1), GL=new Uint8Array(N+1), KV=new Float32Array(N+1);
+  const nC=G.pts.length, W=new Float32Array(N+1), S=new Float32Array(N+1), E=new Uint8Array(N+1), GAP=new Uint8Array(N+1), GL=new Uint8Array(N+1), BNK=new Float32Array(N+1), KV=new Float32Array(N+1);
   for(let i=0;i<=N;i++){const f=i/N*(nC-1),a=Math.floor(f),b=Math.min(a+1,nC-1),t=f-a,m=t*t*(3-2*t);
-    W[i]=G.wid[a]+(G.wid[b]-G.wid[a])*m; S[i]=G.sq[a]+(G.sq[b]-G.sq[a])*m; E[i]=G.enc[Math.round(f)]; GL[i]=G.gl[Math.round(f)];}
+    W[i]=G.wid[a]+(G.wid[b]-G.wid[a])*m; S[i]=G.sq[a]+(G.sq[b]-G.sq[a])*m; E[i]=G.enc[Math.round(f)]; GL[i]=G.gl[Math.round(f)]; BNK[i]=G.bk[a]+(G.bk[b]-G.bk[a])*m;}
   const jumpS=G.jumps.map(j=>j/(nC-1)*L);
   for(const sj of jumpS) for(let i=Math.ceil((sj+3)/ds);i<=Math.min(N,Math.floor((sj+13)/ds));i++) GAP[i]=1;
   const isTun=k=>k===1||k===2;
   // バンク と 左右のまがりぐあい（KV：左カーブで＋）
   const raw=new Float32Array(N+1), cr=V();
   for(let i=0;i<=N;i++){cr.crossVectors(T[Math.max(i-10,0)],T[Math.min(i+10,N)]);const ang=Math.asin(clamp(cr.dot(UPW),-1,1));
-    KV[i]=ang/10; raw[i]=-clamp(ang*1.9,-1.0,1.0);}
+    KV[i]=ang/10; const lim=1.0+0.57*BNK[i]; raw[i]=-clamp(ang*(1.9+4.0*BNK[i]),-lim,lim);}
   const ps=new Float32Array(N+2); for(let i=0;i<=N;i++) ps[i+1]=ps[i]+raw[i];
   for(let i=0;i<=N;i++){const a=Math.max(0,i-30),b=Math.min(N,i+30),roll=(ps[b+1]-ps[a])/(b-a+1);
     const r=V().crossVectors(T[i],UPW).normalize(), u=V().crossVectors(r,T[i]);
@@ -319,7 +320,7 @@ function buildCourse(){
   const nh=Math.max(1,hoops.length);
   const hm=new THREE.InstancedMesh(new THREE.TorusGeometry(1,0.05,4,6,Math.PI),new THREE.MeshBasicMaterial({color:0xffffff}),nh);
   const hg=new THREE.InstancedMesh(new THREE.TorusGeometry(1,0.2,6,6,Math.PI),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false}),nh);
-  hoops.forEach((i,k)=>{const q=new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(R[i],U[i],T[i]));
+  hoops.forEach((i,k)=>{const q=new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(R[i],U[i],V().copy(T[i]).negate()));
     m4.compose(V().copy(P[i]),q,V().set(W[i]/2+1.4,W[i]*0.3+2.6,1));
     hm.setMatrixAt(k,m4);hg.setMatrixAt(k,m4);const cc=NC[k%3];hm.setColorAt(k,cc);hg.setColorAt(k,cc);});
   hm.count=hg.count=hoops.length; courseGroup.add(hm,hg);
@@ -338,7 +339,7 @@ function buildCourse(){
   // ジャンプ台
   for(const sj of jumpS){const f=frameAt(sj+1.5,mkF());
     const rp=new THREE.Mesh(new THREE.BoxGeometry(f.w-0.8,0.25,3.2),new THREE.MeshLambertMaterial({color:0xffd23f,emissive:0x664400}));
-    rp.quaternion.setFromRotationMatrix(m4.makeBasis(f.r,f.u,f.t)); rp.rotateX(-0.28);
+    rp.quaternion.setFromRotationMatrix(m4.makeBasis(f.r,f.u,V().copy(f.t).negate())); rp.rotateX(0.28);
     rp.position.copy(f.p).addScaledVector(f.u,0.35); courseGroup.add(rp);}
 
   // はしら・くも・じめん（空の区間むけ）
@@ -361,7 +362,7 @@ function buildCourse(){
   const fr=frameAt(L-8,mkF());
   [[0xff4f8b,0.6],[0xffd23f,1.3],[0x18e0b8,2.0]].forEach(([col,add])=>{
     const a=new THREE.Mesh(new THREE.TorusGeometry(fr.w/2+add,0.32,8,40,Math.PI),new THREE.MeshBasicMaterial({color:col}));
-    m4.makeBasis(fr.r,fr.u,fr.t); a.quaternion.setFromRotationMatrix(m4); a.position.copy(fr.p); courseGroup.add(a);
+    m4.makeBasis(fr.r,fr.u,V().copy(fr.t).negate()); a.quaternion.setFromRotationMatrix(m4); a.position.copy(fr.p); courseGroup.add(a);
   });
   buildItems();
 }
@@ -392,7 +393,7 @@ function addItem(type,s,u,h=0){
   const fr=frameAt(s,mkF()), x=u*halfW(fr.w), y=floorY(x/(fr.w/2))+h;
   const m=type==='ring'?new THREE.Mesh(ringGeo,ringMat):type==='rock'?new THREE.Mesh(rockGeo,rockMat):makePad();
   m.position.copy(fr.p).addScaledVector(fr.r,x).addScaledVector(fr.u,y+(type==='ring'?1.15:type==='rock'?0.65:0.07));
-  if(type==='boost') m4.makeBasis(fr.r,fr.t,fr.u); else m4.makeBasis(fr.r,fr.u,fr.t);
+  if(type==='boost') m4.makeBasis(fr.r,fr.t,fr.u); else m4.makeBasis(fr.r,fr.u,V().copy(fr.t).negate());
   m.quaternion.setFromRotationMatrix(m4); itemGroup.add(m);
   items.push({type,s,u,h,mesh:m,p0:m.position.clone(),q0:m.quaternion.clone(),done:false,vel:null});
   if(type==='ring') ringTotal++;
@@ -418,13 +419,13 @@ function buildItems(){
   while(s<L-50){
     if(nearJ(s)||nearJ(s+20)||nearPad(s)){s+=4;continue;}
     const w=C.W[Math.round(s/C.ds)], r=Math.random();
-    if(r<0.22){const u=rr(-0.75,0.75);for(let k=0;k<5;k++)addItem('ring',s+k*3,u);s+=15;}
-    else if(r<0.42){const d=Math.random()<0.5?1:-1;for(let k=0;k<7;k++)addItem('ring',s+k*3,d*(-0.85+k*0.28));s+=21;}   // ななめに 横ぎる
-    else if(r<0.6){const ph=Math.random()*6;for(let k=0;k<7;k++)addItem('ring',s+k*3,Math.sin(ph+k*0.75)*0.85);s+=21;}
-    else if(r<0.85&&w>6){const lanes=[-0.9,-0.6,-0.3,0,0.3,0.6,0.9], gap=pick(lanes);                                  // かべに 1か所だけ すきま
-      lanes.forEach(u=>{if(Math.abs(u-gap)>0.35)addItem('rock',s,u);}); addItem('ring',s,gap); s+=4;}
-    else {const d=Math.random()<0.5?1:-1;addItem('rock',s,d*0.5);addItem('rock',s+9,-d*0.5);for(let k=0;k<3;k++)addItem('ring',s+k*4.5,-d*0.7+d*k*0.7);s+=12;}
-    s+=rr(10,18);
+    if(r<0.30){const u=rr(-0.75,0.75),n=Math.random()<0.5?6:8;for(let k=0;k<n;k++)addItem('ring',s+k*3,u);s+=n*3;}
+    else if(r<0.52){const d=Math.random()<0.5?1:-1;for(let k=0;k<8;k++)addItem('ring',s+k*3,d*(-0.85+k*0.243));s+=24;}   // ななめに 横ぎる
+    else if(r<0.74){const ph=Math.random()*6;for(let k=0;k<9;k++)addItem('ring',s+k*3,Math.sin(ph+k*0.7)*0.85);s+=27;}
+    else if(r<0.88&&w>7){const lanes=[-0.9,-0.6,-0.3,0,0.3,0.6,0.9], hw0=halfW(w), gap=rr(-0.7,0.7);                         // かべ：すきまは 3.5マス以上
+      lanes.forEach(u=>{if(Math.abs(u-gap)*hw0>2.5)addItem('rock',s,u);}); for(const o of [-3,0,3]) addItem('ring',s+o,gap); s+=8;}
+    else {const d=Math.random()<0.5?1:-1;addItem('rock',s,d*0.5);addItem('rock',s+14,-d*0.5);for(let k=0;k<5;k++)addItem('ring',s+k*4.5,-d*0.7+d*0.35*k);s+=20;}
+    s+=rr(5,11);
   }
 }
 function resetItems(){items.forEach(it=>{it.done=false;it.vel=null;it.mesh.visible=true;it.mesh.position.copy(it.p0);it.mesh.quaternion.copy(it.q0);});}
@@ -548,7 +549,7 @@ function update(dt){
       if(it.type==='ring'&&d<1.0&&Math.abs(G.h-it.h)<1.5){ it.done=true; it.mesh.visible=false; G.rings++; G.boost+=1.2;
         G.combo=G.comboT>0?G.combo+1:1; G.comboT=1.6; tone(660*Math.pow(2,Math.min(G.combo,12)/12),1320*Math.pow(2,Math.min(G.combo,12)/12),0.15,'sine',0.16);
         if(G.combo>=2) pop('れんぞく ×'+G.combo); }
-      else if(it.type==='rock'&&d<1.15&&G.h<0.9){ it.done=true; G.boost=-16; G.bT=0; G.chain=0; G.combo=0; G.hits++; G.shake=0.45; flash('#ff3b5c'); thump();
+      else if(it.type==='rock'&&d<1.0&&G.h<0.9){ it.done=true; G.boost=-16; G.bT=0; G.chain=0; G.combo=0; G.hits++; G.shake=0.45; flash('#ff3b5c'); thump();
         if(navigator.vibrate) navigator.vibrate(80);
         it.vel=V().copy(fr.t).multiplyScalar(G.ve*0.8).addScaledVector(fr.u,9).addScaledVector(fr.r,(it.u-G.u)*14+rr(-3,3)); it.life=1.5; }
       else if(it.type==='boost'&&d<1.4&&G.h<0.5){ it.done=true; hitBoost(); }
@@ -605,9 +606,10 @@ function update(dt){
   if(snap){camera.quaternion.copy(tq);snap=false;} else camera.quaternion.slerp(tq,1-Math.exp(-dt*(G.air?6:10)));
   const fov=clamp(68+(G.ve-20)*0.9+(G.bT>0?6:0),64,104);
   camera.fov+=(fov-camera.fov)*(1-Math.exp(-dt*4)); camera.updateProjectionMatrix();
-  craft.rotation.z=(G.u-goal)*1.2;
+  let bankA=0; if(opt.noTilt==='1'){const rf=V().crossVectors(fr.t,UPW).normalize(); bankA=Math.atan2(fr.u.dot(rf),fr.u.y);}
+  craft.rotation.z=(G.u-goal)*1.2-bankA;
   craft.rotation.x+=((G.air?clamp(G.vy*0.025,-0.3,0.3):0)-craft.rotation.x)*(1-Math.exp(-dt*6));
-  craft.position.y=-0.93+(G.air?0.04:Math.sin(performance.now()*0.012)*0.012*G.ve/20);
+  craft.position.y=-0.98+(G.air?0.04:Math.sin(performance.now()*0.012)*0.012*G.ve/20);
   const boosting=G.bT>0;
   flame.scale.set(boosting?1.5:1,boosting?1.5:1,0.5+clamp(G.ve/45,0,1.2)+(boosting?0.9:0)+Math.random()*0.15);
   flameMat.color.lerp(boosting?GOLD:CYAN,1-Math.exp(-dt*10));
