@@ -146,33 +146,46 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0,0.4,
 composer.addPass(bloom); composer.addPass(new OutputPass());
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 
-// のりもの（ロケット）…画面下に固定して酔いにくく
+// のりもの（前後に長い ひくい ロケットそり）…画面下に固定して酔いにくく
 const craft=new THREE.Group();
 const mBody=new THREE.MeshLambertMaterial({color:0xf2f6ff,emissive:0x2a3350});
 const mAcc=new THREE.MeshLambertMaterial({color:0xff2f7d,emissive:0x5a0f2c,side:THREE.DoubleSide});
 const mDark=new THREE.MeshLambertMaterial({color:0x22245e,emissive:0x0c0d2a,side:THREE.DoubleSide});
 const mGlow=new THREE.MeshBasicMaterial({color:0x40f6ff});
 {
-  const R0=0.4;
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(R0,R0,1.8,20),mBody); body.rotation.x=Math.PI/2; craft.add(body);
-  const nose=new THREE.Mesh(new THREE.ConeGeometry(R0,1.1,20),mAcc); nose.rotation.x=-Math.PI/2; nose.position.z=-1.45; craft.add(nose);
-  for(const z of [-0.45,0.1]){const st=new THREE.Mesh(new THREE.TorusGeometry(R0+0.004,0.045,8,28),mDark); st.position.z=z; craft.add(st);}
-  const ph=new THREE.Mesh(new THREE.SphereGeometry(0.17,14,10),new THREE.MeshLambertMaterial({color:0x40f6ff,emissive:0x0a6a80}));
-  ph.scale.set(1,0.55,1.2); ph.position.set(0,R0-0.01,-0.6); craft.add(ph);
-  const nz=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.33,0.42,18),mDark); nz.rotation.x=Math.PI/2; nz.position.z=1.1; craft.add(nz);
-  const rg=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.04,8,20),mGlow); rg.position.z=1.31; craft.add(rg);
-  const fs=new THREE.Shape(); fs.moveTo(0.1,0); fs.lineTo(-0.9,0); fs.lineTo(-1.05,0.7); fs.lineTo(-0.6,0.7); fs.closePath();
-  const fg=new THREE.ExtrudeGeometry(fs,{depth:0.09,bevelEnabled:false});
-  for(let k=0;k<4;k++){
-    const piv=new THREE.Group(); piv.rotation.z=k*Math.PI/2;
-    const f=new THREE.Mesh(fg,mAcc); f.rotation.y=Math.PI/2; f.position.set(-0.045,R0-0.03,0.05); f.scale.y=(k%2===0)?1:0.7; piv.add(f); craft.add(piv);
+  // どう体（たいらな カプセル）
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.42,2.6,8,20),mBody);
+  body.rotation.x=Math.PI/2; body.scale.set(1.15,1,0.45); craft.add(body);
+  // はなさき（ピンク）
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(0.42,1.3,20),mAcc);
+  nose.rotation.x=-Math.PI/2; nose.scale.set(1.15,1,0.45); nose.position.z=-1.85; craft.add(nose);
+  // ピンクのライン
+  for(const sd of [1,-1]){const ln=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.05,2.6),mAcc); ln.position.set(sd*0.46,0.06,0.0); craft.add(ln);}
+  // コックピット（すきとおった キャノピー）
+  const can=new THREE.Mesh(new THREE.SphereGeometry(0.3,20,14,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshLambertMaterial({color:0x40f6ff,emissive:0x0a5a78,transparent:true,opacity:0.85}));
+  can.scale.set(0.95,0.75,2.1); can.position.set(0,0.12,-0.35); craft.add(can);
+  const frame=new THREE.Mesh(new THREE.TorusGeometry(0.29,0.035,6,24,Math.PI),mDark);
+  frame.scale.set(0.95,0.75,1); frame.position.set(0,0.12,-0.35); craft.add(frame);
+  // そりの ランナー（左右の ひくい ささえ）
+  for(const sd of [1,-1]){
+    const rn=new THREE.Mesh(new THREE.CapsuleGeometry(0.07,2.8,4,8),mDark); rn.rotation.x=Math.PI/2; rn.position.set(sd*0.62,-0.16,0.1); craft.add(rn);
+    for(const z of [-0.7,0.8]){const st=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.05,0.12),mDark); st.position.set(sd*0.5,-0.1,z); craft.add(st);}
+    const l=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),new THREE.MeshBasicMaterial({color:sd>0?0xff4fa3:0x40f6ff})); l.position.set(sd*0.62,-0.16,-1.35); craft.add(l);
   }
+  // みじかい たてフィン
+  const fs=new THREE.Shape(); fs.moveTo(0.35,0); fs.lineTo(-0.45,0); fs.lineTo(-0.5,0.28); fs.lineTo(-0.2,0.28); fs.closePath();
+  const fin=new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:0.06,bevelEnabled:false}),mAcc);
+  fin.rotation.y=Math.PI/2; fin.position.set(-0.03,0.16,1.05); craft.add(fin);
+  // エンジン
+  const nz=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.27,0.35,18),mDark); nz.rotation.x=Math.PI/2; nz.scale.set(1.3,1,1); nz.position.z=1.6; craft.add(nz);
+  const rg=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.035,8,20),mGlow); rg.scale.set(1.3,1,1); rg.position.z=1.78; craft.add(rg);
 }
-const flame=new THREE.Group(); flame.position.set(0,0,1.33); craft.add(flame);
+const flame=new THREE.Group(); flame.position.set(0,0,1.8); flame.scale.x=1.3; craft.add(flame);
 const flameMat=new THREE.MeshBasicMaterial({color:0x40f6ff,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
 const flameIn=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
 for(const [r,m] of [[0.24,flameMat],[0.11,flameIn]]){const c=new THREE.Mesh(new THREE.ConeGeometry(r,1,12,1,true),m); c.rotation.x=Math.PI/2; c.position.z=0.5; flame.add(c);}
-craft.scale.setScalar(0.8); craft.position.set(0,-0.98,-2.9); camera.add(craft);
+craft.scale.setScalar(0.75); craft.position.set(0,-1.0,-3.3); camera.add(craft);
 // スピードせん
 const lines=[]; const lineMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false});
 const lineGeo=new THREE.BoxGeometry(0.03,0.03,3.5);
@@ -284,7 +297,7 @@ function buildCourse(){
   for(let i=0;i<=N;i++){cr.crossVectors(T[Math.max(i-10,0)],T[Math.min(i+10,N)]);const ang=Math.asin(clamp(cr.dot(UPW),-1,1));
     KV[i]=ang/10; const lim=1.0+0.57*BNK[i]; raw[i]=-clamp(ang*(1.9+4.0*BNK[i]),-lim,lim);}
   const ps=new Float32Array(N+2); for(let i=0;i<=N;i++) ps[i+1]=ps[i]+raw[i];
-  for(let i=0;i<=N;i++){const a=Math.max(0,i-30),b=Math.min(N,i+30),roll=(ps[b+1]-ps[a])/(b-a+1);
+  for(let i=0;i<=N;i++){const a=Math.max(0,i-16),b=Math.min(N,i+16),roll=(ps[b+1]-ps[a])/(b-a+1);
     const r=V().crossVectors(T[i],UPW).normalize(), u=V().crossVectors(r,T[i]);
     r.applyAxisAngle(T[i],roll); u.applyAxisAngle(T[i],roll); R.push(r); U.push(u);}
   C={L,ds,N,P,T,R,U,W,S,E,GAP,KV,jumpS};
@@ -457,7 +470,7 @@ function thump(){
 }
 
 // ---------- にゅうりょく ----------
-const G={s:0,v:20,boost:0,u:0,tu:0,drift:0,combo:0,comboT:0,rings:0,hits:0,time:0,shake:0,cnt:0,ve:0,demoT:0,
+const G=window.__G={camU:0,s:0,v:20,boost:0,u:0,tu:0,drift:0,combo:0,comboT:0,rings:0,hits:0,time:0,shake:0,cnt:0,ve:0,demoT:0,
   air:false,yW:0,vy:0,airT:0,h:0,bT:0,bAfter:9,chain:0,bestChain:0,bg:SKY.clone(),sp:0};
 const WHITE=new THREE.Color(0xffffff), CYAN=new THREE.Color(0x40f6ff), GOLD=new THREE.Color(0xfff36b);
 let state='menu', dragging=false, lastX=0, keys={};
@@ -481,7 +494,7 @@ function startGame(){
   begin();
 }
 function begin(){
-  Object.assign(G,{s:2,v:0,boost:0,u:0,tu:0,drift:0,combo:0,comboT:0,rings:0,hits:0,time:0,shake:0,cnt:3.99,ve:0,
+  Object.assign(G,{camU:0,s:2,v:0,boost:0,u:0,tu:0,drift:0,combo:0,comboT:0,rings:0,hits:0,time:0,shake:0,cnt:3.99,ve:0,
     air:false,vy:0,airT:0,h:0,bT:0,bAfter:9,chain:0,bestChain:0,sp:0});
   resetItems();
   $('result').style.display='none'; $('hud').style.display='block';
@@ -589,29 +602,34 @@ function update(dt){
   for(const s of decor.shapes){s.rotation.x+=s.userData.spin.x*dt;s.rotation.y+=s.userData.spin.y*dt;}
 
   // カーブで そとへ ながされる（ふんばって もどす）
-  const driftT=(state==='play'&&!G.air)?clamp(G.ve*G.ve*fr.kv*0.022,-0.65,0.65):0;
+  const driftT=(state==='play'&&!G.air)?clamp(G.ve*G.ve*fr.kv*0.012,-0.35,0.35):0;
   G.drift+=(driftT-G.drift)*(1-Math.exp(-dt*2.2));
   const goal=clamp(G.tu+G.drift,-1,1);
-  G.u+=(goal-G.u)*(1-Math.exp(-dt*7));
+  G.u+=(goal-G.u)*(1-Math.exp(-dt*10));
+  G.camU+=(G.u-G.camU)*(1-Math.exp(-dt*3.5));
 
   // カメラ
-  const hw=halfW(fr.w), x=G.u*hw;
+  const hw=halfW(fr.w), x=G.camU*hw;
   eye.copy(fr.p).addScaledVector(fr.r,x).addScaledVector(fr.u,floorY(x/(fr.w/2))+1.25);
   if(lift>0) eye.addScaledVector(UPW,lift);
-  frameAt(Math.min(G.s+7,C.L),fr2); const x2=G.u*halfW(fr2.w)*0.8;
+  frameAt(Math.min(G.s+7,C.L),fr2); const x2=G.camU*halfW(fr2.w)*0.8;
   tgt.copy(fr2.p).addScaledVector(fr2.r,x2).addScaledVector(fr2.u,floorY(x2/(fr2.w/2))+1.0).addScaledVector(UPW,lift*0.55);
-  lm.lookAt(eye,tgt,opt.noTilt==='1'?UPW:fr.u); tq.setFromRotationMatrix(lm);
+  const rf0=V().crossVectors(fr.t,UPW).normalize(), bankA=Math.atan2(fr.u.dot(rf0),fr.u.dot(UPW));
+  const camFrac=opt.noTilt==='1'?0:0.45;
+  G.bank=bankA; const camUp=V().copy(UPW).applyAxisAngle(fr.t,bankA*camFrac);
+  lm.lookAt(eye,tgt,camUp); tq.setFromRotationMatrix(lm);
   camera.position.copy(eye);
   if(G.shake>0){G.shake-=dt;const k=G.shake*0.5;camera.position.x+=rr(-k,k);camera.position.y+=rr(-k,k);}
   if(snap){camera.quaternion.copy(tq);snap=false;} else camera.quaternion.slerp(tq,1-Math.exp(-dt*(G.air?6:10)));
   const fov=clamp(68+(G.ve-20)*0.9+(G.bT>0?6:0),64,104);
   camera.fov+=(fov-camera.fov)*(1-Math.exp(-dt*4)); camera.updateProjectionMatrix();
-  let bankA=0; if(opt.noTilt==='1'){const rf=V().crossVectors(fr.t,UPW).normalize(); bankA=Math.atan2(fr.u.dot(rf),fr.u.y);}
-  craft.rotation.z=(G.u-goal)*1.2-bankA;
+  const lean=-(goal-G.u)*1.4;
+  craft.rotation.z+=((-bankA*(1-camFrac)+lean)-craft.rotation.z)*(1-Math.exp(-dt*8));
+  craft.position.x=clamp((G.u-G.camU)*hw*0.55,-1.5,1.5);
   craft.rotation.x+=((G.air?clamp(G.vy*0.025,-0.3,0.3):0)-craft.rotation.x)*(1-Math.exp(-dt*6));
-  craft.position.y=-0.98+(G.air?0.04:Math.sin(performance.now()*0.012)*0.012*G.ve/20);
+  craft.position.y=-1.0+(G.air?0.04:Math.sin(performance.now()*0.012)*0.012*G.ve/20);
   const boosting=G.bT>0;
-  flame.scale.set(boosting?1.5:1,boosting?1.5:1,0.5+clamp(G.ve/45,0,1.2)+(boosting?0.9:0)+Math.random()*0.15);
+  flame.scale.set(boosting?1.9:1.3,boosting?1.5:1,0.5+clamp(G.ve/45,0,1.2)+(boosting?0.9:0)+Math.random()*0.15);
   flameMat.color.lerp(boosting?GOLD:CYAN,1-Math.exp(-dt*10));
   decor.ground.position.x=camera.position.x; decor.ground.position.z=camera.position.z;
 
