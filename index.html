@@ -127,7 +127,8 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 // ---------- three ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const PHONE=Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio,PHONE?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
@@ -196,7 +197,7 @@ const space=new THREE.Group(); scene.add(space);
 const tc0=new THREE.Color();
 const NC=[0x00f0ff,0xff2bd6,0xffe600,0x8a5cff].map(h=>new THREE.Color(h));
 {
-  const n=2600,p=new Float32Array(n*3),c=new Float32Array(n*3);
+  const n=PHONE?1200:2600,p=new Float32Array(n*3),c=new Float32Array(n*3);
   for(let i=0;i<n;i++){const v=V().randomDirection().multiplyScalar(rr(500,700));p.set([v.x,v.y,v.z],i*3);
     const t=Math.random(); tc0.setHSL(t<0.7?0.6:pick([0.55,0.85,0.12]),t<0.7?0.2:0.9,rr(0.7,1)); c.set([tc0.r,tc0.g,tc0.b],i*3);}
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('color',new THREE.BufferAttribute(c,3));
@@ -503,7 +504,7 @@ const WHITE=new THREE.Color(0xffffff), CYAN=new THREE.Color(0x40f6ff), GOLD=new 
 let state='menu', dragging=false, lastX=0, keys={};
 addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;lastX=e.clientX;});
 addEventListener('pointermove',e=>{if(!dragging||state!=='play'&&state!=='count')return;
-  G.tu=clamp(G.tu+(e.clientX-lastX)/(Math.min(innerWidth,900)*0.2),-1,1);lastX=e.clientX;});
+  G.tu=clamp(G.tu+(e.clientX-lastX)/(Math.min(innerWidth,900)*0.3),-1,1);lastX=e.clientX;});
 addEventListener('pointerup',()=>dragging=false); addEventListener('pointercancel',()=>dragging=false);
 addEventListener('keydown',e=>keys[e.key]=true); addEventListener('keyup',e=>keys[e.key]=false);
 $('bBack').addEventListener('click',()=>toMenu());
@@ -517,7 +518,7 @@ function pop(t,ms=700){const c=$('combo');c.textContent=t;c.style.opacity=1;clea
 // ---------- すすみかた ----------
 function startGame(){
   initAudio(); $('start').style.display='none';
-  if(opt.len!==builtLen) buildCourse();
+  if(opt.len!==builtLen){ buildCourse(); warmUp(); }
   begin();
 }
 function begin(){
@@ -542,7 +543,7 @@ function finish(){
 function toMenu(){state='menu';$('big').style.display='none';$('hud').style.display='none';$('result').style.display='none';$('start').style.display='flex';G.air=false;G.bT=0;snap=true;}
 $('bStart').addEventListener('click',startGame);
 $('bAgain').addEventListener('click',()=>{initAudio();begin();});
-$('bNew').addEventListener('click',()=>{initAudio();buildCourse();begin();});
+$('bNew').addEventListener('click',()=>{initAudio();buildCourse();warmUp();begin();});
 $('bMenu').addEventListener('click',toMenu);
 
 function hitBoost(){
@@ -637,8 +638,8 @@ function update(dt){
   const driftT=(state==='play'&&!G.air)?clamp(G.ve*G.ve*fr.kv*0.012,-0.35,0.35):0;
   G.drift+=(driftT-G.drift)*(1-Math.exp(-dt*2.2));
   const goal=clamp(G.tu+G.drift,-1,1);
-  G.u+=(goal-G.u)*(1-Math.exp(-dt*10));
-  G.camU+=(G.u-G.camU)*(1-Math.exp(-dt*3.5));
+  G.u+=(goal-G.u)*(1-Math.exp(-dt*5));
+  G.camU+=(G.u-G.camU)*(1-Math.exp(-dt*3));
 
   // カメラ
   const hw=halfW(fr.w), x=G.camU*hw;
@@ -673,7 +674,7 @@ function update(dt){
   G.sp+=((kind===3?1:0)-G.sp)*kk;
   setSpace(G.sp); space.position.copy(camera.position);
   decor.clouds.visible=decor.ground.visible=decor.pillars.visible=G.sp<0.3;
-  const bs=clamp((G.sp-0.6)/0.4,0,1); bloom.strength=0.85*bs;
+  const bs=clamp((G.sp-0.6)/0.4,0,1); bloom.strength=PHONE?0:0.85*bs;
   // スピードせん
   lineMat.color.lerp(G.bT>0?GOLD:kind===3?CYAN:WHITE,kk*2);
   lineMat.opacity=clamp((G.ve-22)/25,0,0.75);
@@ -698,7 +699,19 @@ function loop(now){
   update(dt);
   if(bloom.strength>0.02) composer.render(); else renderer.render(scene,camera);
 }
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('がめんを よみこみなおします');setTimeout(()=>location.reload(),800);});
+document.addEventListener('visibilitychange',()=>{last=performance.now();});
 buildCourse();
+function warmUp(){
+  try{
+    setSpace(1); for(const b of fw) b.pts.material.opacity=0.01;
+    renderer.compile(scene,camera);
+    if(!PHONE){bloom.strength=0.5; composer.render(); bloom.strength=0;}
+    renderer.render(scene,camera);
+  }catch(e){}
+  setSpace(0); for(const b of fw) b.pts.material.opacity=0;
+}
+warmUp();
 requestAnimationFrame(loop);
 }
 </script>
